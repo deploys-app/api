@@ -1,7 +1,8 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"slices"
 	"strings"
@@ -170,10 +171,11 @@ func (e *DomainInUsedError) Error() string {
 func (e *DomainInUsedError) OKError() {}
 
 // MarshalJSON emits the same {code, message} envelope as arpc.Error so the
-// console keeps reading error.message unchanged.
+// console keeps reading error.message unchanged. Invalid UTF-8 is replaced, not
+// rejected: failing here would lose the whole error response.
 func (e *DomainInUsedError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Code    string `json:"code,omitempty"`
 		Message string `json:"message,omitempty"`
-	}{Message: e.Error()})
+	}{Message: e.Error()}, jsontext.AllowInvalidUTF8(true))
 }

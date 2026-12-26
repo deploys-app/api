@@ -3,7 +3,7 @@ package client
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -187,13 +187,22 @@ func (c *Client) MetricSource() api.MetricSource {
 	return metricSourceClient{c}
 }
 
+// requestOptions keep nil slices and maps encoding as null in request bodies.
+// v2 would send [] / {}, which the server cannot tell apart from an explicit
+// empty value: on override fields such as DeploymentDeploy.Env or Command, null
+// means the caller did not set it.
+var requestOptions = json.JoinOptions(
+	json.FormatNilSliceAsNull(true),
+	json.FormatNilMapAsNull(true),
+)
+
 func (c *Client) invoke(ctx context.Context, api string, r any, res any) error {
 	if err := validRequest(r); err != nil {
 		return err
 	}
 
 	var reqBody bytes.Buffer
-	err := json.NewEncoder(&reqBody).Encode(r)
+	err := json.MarshalWrite(&reqBody, r, requestOptions)
 	if err != nil {
 		return err
 	}
@@ -230,7 +239,7 @@ func (c *Client) invoke(ctx context.Context, api string, r any, res any) error {
 	respBody.Result = res
 	respBody.Error = &errMsg
 
-	err = json.NewDecoder(resp.Body).Decode(&respBody)
+	err = json.UnmarshalRead(resp.Body, &respBody)
 	if err != nil {
 		return err
 	}

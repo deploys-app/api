@@ -336,7 +336,9 @@ func (m *RoleGetResult) Table() [][]string {
 }
 
 type RoleList struct {
-	Project string // project sid
+	// Untagged on the wire: it encodes as "Project" while callers send "project".
+	// case:ignore keeps both decoding under v2, as v1 always did.
+	Project string `json:",case:ignore"` // project sid
 }
 
 type RoleListResult struct {
