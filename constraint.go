@@ -208,3 +208,53 @@ const (
 	NotificationDefaultPullLimit  = 100
 	NotificationMaxPullLimit      = 1000
 )
+
+// Alert (metric alert rules on platform metrics)
+const (
+	// AlertMaxRules caps how many rules a project may define; server-enforced
+	// at Create.
+	AlertMaxRules = 20
+
+	// AlertForMinutesMin/Max bound how long a condition must hold continuously,
+	// evaluated as a rolling window, before a rule breaches.
+	AlertForMinutesMin = 1
+	AlertForMinutesMax = 60
+
+	// AlertRenotifyMinutesMin/Max bound the periodic re-notification interval
+	// while a rule stays firing; 0 disables re-notification (trigger/resolve
+	// transitions only).
+	AlertRenotifyMinutesMin = 10
+	AlertRenotifyMinutesMax = 1440 // 24h
+
+	// AlertPercentThresholdMax caps Condition.Threshold for percent-unit
+	// metrics (cpu, memory); values above 100 are allowed since a deployment's
+	// limit can be briefly overcommitted.
+	AlertPercentThresholdMax = 1000 // 100% x10 headroom
+
+	AlertEventsDefaultLimit = 50
+	AlertEventsMaxLimit     = 100
+)
+
+// MetricSource (Prometheus scrape sources on a project's own deployments)
+const (
+	// MetricSourceMaxPerProject caps how many scrape sources a project may
+	// define; server-enforced at Set of a new name.
+	MetricSourceMaxPerProject = 4
+
+	// MetricSourceMaxSeries caps how many series are stored per source;
+	// ingest drops new series beyond this and marks the source truncated.
+	MetricSourceMaxSeries = 100
+
+	// MetricSourceMaxPath caps MetricSourceSet.Path.
+	MetricSourceMaxPath = 256
+
+	// MetricSourceMaxSeriesKey caps a series identity string (name{sortedLabels}).
+	MetricSourceMaxSeriesKey = 512
+
+	// MetricSourceScrapeTimeout is the collector scrape timeout; documented
+	// here so apiserver and collector share the bound.
+	MetricSourceScrapeTimeout = 5 * time.Second
+
+	// MetricSourceMaxBodyBytes caps the scrape response body (1 MiB).
+	MetricSourceMaxBodyBytes = 1 << 20
+)

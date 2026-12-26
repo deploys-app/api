@@ -211,6 +211,8 @@ func validNotificationEventSegment(s string) bool {
 // historical lowercase workloadidentity); keep in sync with the apiserver
 // recordChange/recordAudit call sites.
 var notificationEvents = []string{
+	"alert.create", "alert.update", "alert.delete",
+	"alert.trigger", "alert.resolve",
 	"cache.set", "cache.delete",
 	"database.create",
 	"deployment.deploy", "deployment.rollback", "deployment.restart",
@@ -222,6 +224,7 @@ var notificationEvents = []string{
 	"error.detected",
 	"githubInstallation.create",
 	"githubRepo.link", "githubRepo.update", "githubRepo.unlink",
+	"metricSource.set", "metricSource.delete",
 	"notification.create", "notification.update", "notification.delete",
 	"project.create", "project.update", "project.delete",
 	"pullSecret.create", "pullSecret.delete",

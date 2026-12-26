@@ -134,6 +134,17 @@ var permissions = []string{
 	"notification.delete",
 	"notification.test",
 	"notification.pull",
+	"alert.*",
+	"alert.create",
+	"alert.update",
+	"alert.get",
+	"alert.list",
+	"alert.delete",
+	"metricSource.*",
+	"metricSource.set",
+	"metricSource.get",
+	"metricSource.list",
+	"metricSource.delete",
 }
 
 func Permissions() []string {

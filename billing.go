@@ -25,6 +25,20 @@ type Billing interface {
 	Update(ctx context.Context, m *BillingUpdate) (*Empty, error)
 	// Report requires ownership of the billing account (the caller must be its owner).
 	Report(ctx context.Context, m *BillingReport) (*BillingReportResult, error)
+	// ListProjects lists the projects currently attached to a billing account.
+	// Soft-deleted projects are omitted. Any member of the account may call it
+	// (owner, admin, or accountant): seeing which projects an account pays for
+	// is part of reading the bill, and does not require membership in those
+	// projects. A caller who is not a member gets ErrBillingAccountNotFound.
+	ListProjects(ctx context.Context, m *BillingProjectList) (*BillingProjectListResult, error)
+	// UnlinkProject detaches a project from a billing account and pauses the
+	// project's workloads and scheduled jobs. They stay paused until a project
+	// owner attaches a new billing account and resumes each resource; attaching
+	// an account does not resume anything. Owner or admin of the billing
+	// account only. A non-member gets ErrBillingAccountNotFound. An accountant
+	// gets ErrBillingForbidden. The project must currently be attached to this
+	// account and not soft-deleted.
+	UnlinkProject(ctx context.Context, m *BillingUnlinkProject) (*Empty, error)
 	// SKUs requires no authentication (public static price list).
 	SKUs(ctx context.Context, m *Empty) (*BillingSKUs, error)
 	// Project requires the `project.get` permission.
@@ -272,6 +286,51 @@ type BillingProjectResult struct {
 	Price float64 `json:"price" yaml:"price"`
 }
 
+// BillingProjectList lists the projects attached to one billing account.
+// ID is the billing account id, the same field billing.get uses.
+type BillingProjectList struct {
+	ID int64 `json:"id,string" yaml:"id"`
+}
+
+func (m *BillingProjectList) Valid() error {
+	v := validator.New()
+
+	v.Must(m.ID > 0, "id required")
+
+	return WrapValidate(v)
+}
+
+// BillingProjectListItem is a project attached to a billing account. It is
+// smaller than ProjectItem on purpose: a billing member may not hold
+// project.get, so quota and config stay off this response.
+type BillingProjectListItem struct {
+	ID int64 `json:"id,string" yaml:"id"`
+	// Project is the project's sid.
+	Project   string    `json:"project" yaml:"project"`
+	Name      string    `json:"name" yaml:"name"`
+	CreatedAt time.Time `json:"createdAt" yaml:"createdAt"`
+}
+
+type BillingProjectListResult struct {
+	Items []*BillingProjectListItem `json:"items" yaml:"items"`
+}
+
+// BillingUnlinkProject detaches one project from a billing account.
+// ID is the billing account id. Project is the project's sid.
+type BillingUnlinkProject struct {
+	ID      int64  `json:"id,string" yaml:"id"`
+	Project string `json:"project" yaml:"project"`
+}
+
+func (m *BillingUnlinkProject) Valid() error {
+	v := validator.New()
+
+	v.Must(m.ID > 0, "id required")
+	v.Must(m.Project != "", "project required")
+
+	return WrapValidate(v)
+}
+
 type InvoiceList struct {
 	BillingAccountID int64 `json:"billingAccountId,string" yaml:"billingAccountId"`
 }
@@ -297,11 +356,15 @@ type InvoiceListItem struct {
 	Subtotal      float64   `json:"subtotal" yaml:"subtotal"`
 	TaxAmount     float64   `json:"taxAmount" yaml:"taxAmount"`
 	Total         float64   `json:"total" yaml:"total"`
-	Status        string    `json:"status" yaml:"status"`
-	IssuedAt      time.Time `json:"issuedAt" yaml:"issuedAt"`
-	PaidAt        time.Time `json:"paidAt" yaml:"paidAt"`
-	VoidedAt      time.Time `json:"voidedAt" yaml:"voidedAt"`
-	CreatedAt     time.Time `json:"createdAt" yaml:"createdAt"`
+	// Status is draft, open, pending, paid, or void. pending is a customer-facing
+	// overlay: ListInvoices/GetInvoice return it when the invoice is still open
+	// and a transfer slip is awaiting operator review. The stored invoices.status
+	// stays open until the invoice is paid or voided.
+	Status    string    `json:"status" yaml:"status"`
+	IssuedAt  time.Time `json:"issuedAt" yaml:"issuedAt"`
+	PaidAt    time.Time `json:"paidAt" yaml:"paidAt"`
+	VoidedAt  time.Time `json:"voidedAt" yaml:"voidedAt"`
+	CreatedAt time.Time `json:"createdAt" yaml:"createdAt"`
 }
 
 type InvoiceListResult struct {
@@ -363,10 +426,14 @@ type InvoiceItem struct {
 	TaxRate       float64   `json:"taxRate" yaml:"taxRate"`
 	TaxAmount     float64   `json:"taxAmount" yaml:"taxAmount"`
 	Total         float64   `json:"total" yaml:"total"`
-	Status        string    `json:"status" yaml:"status"`
-	TaxID         string    `json:"taxId" yaml:"taxId"`
-	TaxName       string    `json:"taxName" yaml:"taxName"`
-	TaxAddress    string    `json:"taxAddress" yaml:"taxAddress"`
+	// Status is draft, open, pending, paid, or void. pending is a customer-facing
+	// overlay: GetInvoice returns it when the invoice is still open and a transfer
+	// slip is awaiting operator review. The stored invoices.status stays open until
+	// the invoice is paid or voided.
+	Status     string `json:"status" yaml:"status"`
+	TaxID      string `json:"taxId" yaml:"taxId"`
+	TaxName    string `json:"taxName" yaml:"taxName"`
+	TaxAddress string `json:"taxAddress" yaml:"taxAddress"`
 	// TaxEntityType is the buyer's entity type (individual|company) snapshotted
 	// from the billing account at issue time. A "company" prints the Head Office
 	// (สำนักงานใหญ่) branch designation on the tax document; empty/individual does

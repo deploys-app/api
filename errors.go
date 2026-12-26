@@ -21,6 +21,7 @@ var (
 	ErrProjectNotFound                  = newError("api: project not found")
 	ErrBillingAccountNotFound           = newError("api: billing account not found")
 	ErrBillingAccountNotActive          = newError("api: billing account not active, please contact us via email to activate billing account")
+	ErrProjectHasNoBillingAccount       = newError("api: project has no billing account")
 	ErrBillingAccountInUsed             = newError("api: billing account in used")
 	ErrDeploymentNotFound               = newError("api: deployment not found")
 	ErrInvalidRouteTarget               = newError("api: invalid route target")
@@ -98,6 +99,11 @@ var (
 	ErrErrorDetectionUnavailable        = newError("api: error detection is not available for this location")
 	ErrErrorIssueNotFound               = newError("api: error issue not found")
 	ErrErrorNotForStatic                = newError("api: no error detection for static deployments")
+	ErrAlertNotFound                    = newError("api: alert not found")
+	ErrAlertAlreadyExists               = newError("api: alert already exists")
+	ErrMaximumAlertRulesReached         = newError("api: maximum alert rules reached")
+	ErrMetricSourceNotFound             = newError("api: metric source not found")
+	ErrMaximumMetricSourcesReached      = newError("api: maximum metric sources reached")
 )
 
 var AllErrors []error
