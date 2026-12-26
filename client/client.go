@@ -187,13 +187,22 @@ func (c *Client) MetricSource() api.MetricSource {
 	return metricSourceClient{c}
 }
 
+// requestOptions keep nil slices and maps encoding as null in request bodies.
+// v2 would send [] / {}, which the server cannot tell apart from an explicit
+// empty value: on override fields such as DeploymentDeploy.Env or Command, null
+// means the caller did not set it.
+var requestOptions = json.JoinOptions(
+	json.FormatNilSliceAsNull(true),
+	json.FormatNilMapAsNull(true),
+)
+
 func (c *Client) invoke(ctx context.Context, api string, r any, res any) error {
 	if err := validRequest(r); err != nil {
 		return err
 	}
 
 	var reqBody bytes.Buffer
-	err := json.MarshalWrite(&reqBody, r)
+	err := json.MarshalWrite(&reqBody, r, requestOptions)
 	if err != nil {
 		return err
 	}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"net"
@@ -22,11 +23,13 @@ func (err *ValidateError) Error() string {
 
 func (err *ValidateError) OKError() {}
 
+// MarshalJSON replaces invalid UTF-8 in messages instead of rejecting it, since
+// failing here would lose the whole error response.
 func (err *ValidateError) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Message string   `json:"message"`
 		Items   []string `json:"items"`
-	}{"api: validate error", err.err.Strings()})
+	}{"api: validate error", err.err.Strings()}, jsontext.AllowInvalidUTF8(true))
 }
 
 func (err *ValidateError) Items() []error {

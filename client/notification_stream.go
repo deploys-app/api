@@ -79,7 +79,7 @@ func (c *Client) NotificationPullStream(ctx context.Context, m *api.Notification
 	}
 
 	var body bytes.Buffer
-	if err := json.MarshalWrite(&body, m); err != nil {
+	if err := json.MarshalWrite(&body, m, requestOptions); err != nil {
 		return err
 	}
 

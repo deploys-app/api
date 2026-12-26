@@ -1,10 +1,9 @@
 package client
 
 import (
+	"encoding/json/v2"
 	"strings"
 	"testing"
-
-	json "encoding/json/v2"
 )
 
 func TestDropboxOptionalIntsOmitted(t *testing.T) {

@@ -35,6 +35,8 @@ The top-level `Interface` in `api.go` aggregates all resource interfaces. `clien
 
 **Errors** are package-level `var` sentinels created with `newError()`, which registers them in `AllErrors`. The client matches error messages from the API response against `AllErrors` to return typed errors.
 
+**JSON** uses `encoding/json/v2`. To omit a zero bool, number, pointer, struct, or time, use `omitzero`; v2 `omitempty` only drops empty JSON (`null`, `""`, `[]`, `{}`), so it keeps `0`/`false` and drops a non-nil `*struct{}`. Always tag exported fields: v2 matches names case-sensitively. `client/wire_test.go` checks every type in `api.Interface` against the v1 encoding.
+
 **`Empty`** is the request/response type for operations with no parameters (GET-style). It implements `UnmarshalRequest` to reject non-GET HTTP methods and `Table()` for CLI output.
 
 **Constants** in `constraint.go` define validation limits (`MinNameLength`, `MaxNameLength`, replica bounds, disk size). `price.go` defines per-unit pricing constants. Both are shared between client validation and server logic.

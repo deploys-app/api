@@ -1,10 +1,12 @@
 package api
 
 import (
-	json "encoding/json/v2"
+	"encoding/json/v2"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/moonrhythm/validator"
 )
 
 func TestLocationFeaturesJSON(t *testing.T) {
@@ -73,13 +75,56 @@ func TestStatusJSONRoundTrip(t *testing.T) {
 	}
 }
 
-func TestNilSliceMarshalsEmptyArray(t *testing.T) {
-	got, err := json.Marshal(LocationListResult{})
+func TestRoleListProjectCase(t *testing.T) {
+	for _, in := range []string{`{"project":"p"}`, `{"Project":"p"}`} {
+		var m RoleList
+		if err := json.Unmarshal([]byte(in), &m); err != nil {
+			t.Fatal(err)
+		}
+		if m.Project != "p" {
+			t.Fatalf("%s decoded to %+v", in, m)
+		}
+	}
+	b, err := json.Marshal(RoleList{Project: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != `{"items":[]}` {
-		t.Fatalf("nil items = %s, want {\"items\":[]}", got)
+	if string(b) != `{"Project":"p"}` {
+		t.Fatalf("got %s", b)
+	}
+}
+
+// Error envelopes must always encode, even if the message has invalid UTF-8.
+func TestErrorMarshalInvalidUTF8(t *testing.T) {
+	v := validator.New()
+	v.Must(false, "bad \xff value")
+	for _, e := range []error{
+		&DomainInUsedError{Routes: []string{"a\xff/"}},
+		WrapValidate(v),
+	} {
+		b, err := json.Marshal(e)
+		if err != nil {
+			t.Fatalf("%T: %v", e, err)
+		}
+		if !strings.Contains(string(b), "\ufffd") {
+			t.Fatalf("%T: invalid UTF-8 not replaced: %s", e, b)
+		}
+	}
+}
+
+func TestStrictDecode(t *testing.T) {
+	for name, in := range map[string]string{
+		"duplicate key": `{"project":"a","project":"b"}`,
+		"invalid UTF-8": "{\"project\":\"\xff\"}",
+	} {
+		var m AlertGet
+		if err := json.Unmarshal([]byte(in), &m); err == nil {
+			t.Errorf("%s: want error, got %+v", name, m)
+		}
+	}
+	var m AlertGet
+	if err := json.Unmarshal([]byte(`{"PROJECT":"a"}`), &m); err != nil || m.Project != "" {
+		t.Errorf("tagged names must match case-sensitively: %+v, %v", m, err)
 	}
 }
 
